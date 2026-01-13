@@ -1,0 +1,22 @@
+meta {
+  name: Swipe User
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{baseUrl}}/api/swipes
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "targetUserId": "00409340-e31f-4ee0-bfdd-5ed1013cd592",
+    "isLike": true
+  }
+}

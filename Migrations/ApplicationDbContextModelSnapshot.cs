@@ -32,14 +32,28 @@ namespace ChatBackend.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("access_failed_count");
 
+                    b.Property<string>("City")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("city");
+
                     b.Property<string>("ConcurrencyStamp")
                         .IsConcurrencyToken()
                         .HasColumnType("text")
                         .HasColumnName("concurrency_stamp");
 
+                    b.Property<string>("Country")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("country");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("created_at");
+
+                    b.Property<DateTime>("DateOfBirth")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("date_of_birth");
 
                     b.Property<string>("Email")
                         .HasMaxLength(256)
@@ -55,6 +69,16 @@ namespace ChatBackend.Migrations
                         .HasColumnType("character varying(100)")
                         .HasColumnName("first_name");
 
+                    b.Property<string>("Gender")
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasColumnName("gender");
+
+                    b.Property<string>("Introduction")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)")
+                        .HasColumnName("introduction");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean")
                         .HasColumnName("is_active");
@@ -63,10 +87,22 @@ namespace ChatBackend.Migrations
                         .HasColumnType("boolean")
                         .HasColumnName("is_deleted");
 
+                    b.Property<bool>("IsProfileHidden")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_profile_hidden");
+
                     b.Property<string>("LastName")
                         .HasMaxLength(100)
                         .HasColumnType("character varying(100)")
                         .HasColumnName("last_name");
+
+                    b.Property<double>("Latitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("latitude");
+
+                    b.Property<DateTime?>("LocationLastUpdated")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("location_last_updated");
 
                     b.Property<bool>("LockoutEnabled")
                         .HasColumnType("boolean")
@@ -75,6 +111,28 @@ namespace ChatBackend.Migrations
                     b.Property<DateTimeOffset?>("LockoutEnd")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("lockout_end");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("double precision")
+                        .HasColumnName("longitude");
+
+                    b.Property<string>("LookingFor")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("character varying(10)")
+                        .HasColumnName("looking_for");
+
+                    b.Property<int>("MaxAgePreference")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_age_preference");
+
+                    b.Property<int>("MaxDistancePreference")
+                        .HasColumnType("integer")
+                        .HasColumnName("max_distance_preference");
+
+                    b.Property<int>("MinAgePreference")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_age_preference");
 
                     b.Property<string>("NormalizedEmail")
                         .HasMaxLength(256)
@@ -185,6 +243,45 @@ namespace ChatBackend.Migrations
                     b.ToTable("conversation_participants", (string)null);
                 });
 
+            modelBuilder.Entity("ChatBackend.Entities.Match", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsBlocked")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_blocked");
+
+                    b.Property<string>("User1Id")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user1id");
+
+                    b.Property<string>("User2Id")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user2id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_matches");
+
+                    b.HasIndex("User1Id")
+                        .HasDatabaseName("ix_matches_user1id");
+
+                    b.HasIndex("User2Id")
+                        .HasDatabaseName("ix_matches_user2id");
+
+                    b.ToTable("Matches");
+                });
+
             modelBuilder.Entity("ChatBackend.Entities.Message", b =>
                 {
                     b.Property<Guid>("Id")
@@ -271,6 +368,81 @@ namespace ChatBackend.Migrations
                         .HasDatabaseName("ix_notifications_user_id");
 
                     b.ToTable("notifications", (string)null);
+                });
+
+            modelBuilder.Entity("ChatBackend.Entities.Swipe", b =>
+                {
+                    b.Property<string>("LikerId")
+                        .HasColumnType("text")
+                        .HasColumnName("liker_id");
+
+                    b.Property<string>("LikeeId")
+                        .HasColumnType("text")
+                        .HasColumnName("likee_id");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<DateTime?>("ExpiresAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("expires_at");
+
+                    b.Property<bool>("IsLike")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_like");
+
+                    b.HasKey("LikerId", "LikeeId")
+                        .HasName("pk_swipes");
+
+                    b.HasIndex("LikeeId")
+                        .HasDatabaseName("ix_swipes_likee_id");
+
+                    b.ToTable("Swipes");
+                });
+
+            modelBuilder.Entity("ChatBackend.Entities.UserPhoto", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at");
+
+                    b.Property<bool>("IsMain")
+                        .HasColumnType("boolean")
+                        .HasColumnName("is_main");
+
+                    b.Property<int>("OrderIndex")
+                        .HasColumnType("integer")
+                        .HasColumnName("order_index");
+
+                    b.Property<string>("PublicId")
+                        .HasColumnType("text")
+                        .HasColumnName("public_id");
+
+                    b.Property<string>("Url")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("url");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("user_id");
+
+                    b.HasKey("Id")
+                        .HasName("pk_user_photos");
+
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_user_photos_user_id");
+
+                    b.ToTable("UserPhotos");
                 });
 
             modelBuilder.Entity("Microsoft.AspNetCore.Identity.IdentityRole", b =>
@@ -458,6 +630,27 @@ namespace ChatBackend.Migrations
                     b.Navigation("Conversation");
                 });
 
+            modelBuilder.Entity("ChatBackend.Entities.Match", b =>
+                {
+                    b.HasOne("ChatBackend.Entities.ApplicationUser", "User1")
+                        .WithMany("MatchesAsUser1")
+                        .HasForeignKey("User1Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_matches_asp_net_users_user1id");
+
+                    b.HasOne("ChatBackend.Entities.ApplicationUser", "User2")
+                        .WithMany("MatchesAsUser2")
+                        .HasForeignKey("User2Id")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_matches_asp_net_users_user2id");
+
+                    b.Navigation("User1");
+
+                    b.Navigation("User2");
+                });
+
             modelBuilder.Entity("ChatBackend.Entities.Message", b =>
                 {
                     b.HasOne("ChatBackend.Entities.Conversation", "Conversation")
@@ -487,6 +680,39 @@ namespace ChatBackend.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_notifications_users_user_id");
+
+                    b.Navigation("User");
+                });
+
+            modelBuilder.Entity("ChatBackend.Entities.Swipe", b =>
+                {
+                    b.HasOne("ChatBackend.Entities.ApplicationUser", "Likee")
+                        .WithMany("SwipesReceived")
+                        .HasForeignKey("LikeeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_swipes_asp_net_users_likee_id");
+
+                    b.HasOne("ChatBackend.Entities.ApplicationUser", "Liker")
+                        .WithMany("SwipesSent")
+                        .HasForeignKey("LikerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_swipes_asp_net_users_liker_id");
+
+                    b.Navigation("Likee");
+
+                    b.Navigation("Liker");
+                });
+
+            modelBuilder.Entity("ChatBackend.Entities.UserPhoto", b =>
+                {
+                    b.HasOne("ChatBackend.Entities.ApplicationUser", "User")
+                        .WithMany("Photos")
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_photos_users_user_id");
 
                     b.Navigation("User");
                 });
@@ -552,7 +778,17 @@ namespace ChatBackend.Migrations
                 {
                     b.Navigation("ConversationParticipants");
 
+                    b.Navigation("MatchesAsUser1");
+
+                    b.Navigation("MatchesAsUser2");
+
+                    b.Navigation("Photos");
+
                     b.Navigation("SentMessages");
+
+                    b.Navigation("SwipesReceived");
+
+                    b.Navigation("SwipesSent");
                 });
 
             modelBuilder.Entity("ChatBackend.Entities.Conversation", b =>

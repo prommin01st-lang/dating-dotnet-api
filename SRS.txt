@@ -1,0 +1,82 @@
+เอกสารข้อกำหนดความต้องการซอฟต์แวร์ (SRS)
+
+ชื่อโปรเจกต์: Modern Dating Web Application
+เทคโนโลยีหลัก: .NET (Backend), React/Next.js (Frontend), PostgreSQL (Database)
+
+1. บทนำ (Introduction)
+
+เอกสารฉบับนี้จัดทำขึ้นเพื่อกำหนดความต้องการและขอบเขตของโปรเจกต์พัฒนาแอปพลิเคชันหาคู่ โดยเน้นการสร้างระบบที่มีความปลอดภัย ใช้งานง่าย และรองรับการขยายตัวไปยัง Mobile App ในอนาคต
+
+2. ขอบเขตของระบบ (Scope)
+
+ระบบจะครอบคลุมตั้งแต่การลงทะเบียนผู้ใช้, การสร้างโปรไฟล์พร้อมรูปภาพ, ระบบอัลกอริทึมการเลือกคู่ (Swipe), ระบบการจับคู่ (Matching Logic) และการสนทนาแบบ Real-time
+
+3. ความต้องการด้านฟังก์ชัน (Functional Requirements)
+
+3.1 ระบบจัดการผู้ใช้ (Identity Management)
+
+R1: ผู้ใช้ต้องสามารถสมัครสมาชิกผ่าน Email และรหัสผ่านได้
+
+R2: ระบบต้องใช้ JWT (JSON Web Token) สำหรับการรักษาความปลอดภัยในทุก API Call
+
+R3: ผู้ใช้ต้องสามารถกู้คืนรหัสผ่านผ่านระบบ Email ได้
+
+3.2 ระบบโปรไฟล์ (Profile & Discovery)
+
+R4: ผู้ใช้ต้องสามารถอัปโหลดรูปภาพโปรไฟล์ได้สูงสุด 5 รูป (เก็บใน Cloud Storage)
+
+R5: ผู้ใช้ต้องสามารถระบุความสนใจ (Interests/Tags) และเป้าหมายการออกเดทได้
+
+R6: ระบบต้องแสดงโปรไฟล์ผู้ใช้อื่นตามเงื่อนไข (เพศที่สนใจ, ช่วงอายุ, ระยะทาง) โดยไม่ซ้ำกับคนที่เคยปัดไปแล้ว
+
+R6.1: ระบบต้องสามารถรับตำแหน่ง (Latitude/Longitude) จากผู้ใช้ผ่าน Browser Geolocation API
+
+R6.2: ระบบต้องคำนวณระยะทางระหว่างผู้ใช้ด้วย Haversine Formula และแสดงเป็น Kilometers
+
+R6.3: ผู้ใช้สามารถอัปเดตตำแหน่งแบบ Silent Background โดยไม่รบกวนการใช้งาน
+
+R6.4: ระบบหน้าบ้าน (Frontend) ต้องทำการ "Prefetching" ข้อมูล Profile ชุดใหม่อัตโนมัติเมื่อผู้ใช้ปัด Cards จนเหลือจำนวนที่กำหนด (เช่น 3 ใบสุดท้าย) เพื่อให้การใช้งานลื่นไหลไม่สะดุด
+
+3.3 ระบบการปัดและการจับคู่ (Swiping & Matching)
+
+R7: ผู้ใช้สามารถปัดขวา (Like) หรือปัดซ้าย (Pass) ต่อโปรไฟล์ที่แสดงได้
+
+R8: เมื่อมีการ "Like" ตรงกัน ระบบต้องสร้าง Match ทันทีและแจ้งเตือนผู้ใช้ทั้งสองฝ่าย
+
+R9: ผู้ใช้สามารถดูรายการคนที่ Match แล้วได้ (New Matches) ผ่าน GET /api/matches
+
+R9.1: ผู้ใช้สามารถ Unmatch หรือ Block คู่สนทนาได้ (รายชื่อจะหายไปและไม่สามารถติดต่อกันได้อีก)
+
+3.4 ระบบสนทนา (Real-time Messaging)
+
+R10: ผู้ใช้ที่ Match กันแล้วเท่านั้นที่สามารถส่งข้อความหากันได้ (ต้องตรวจสอบ IsBlocked ด้วย)
+
+R10.1: ระบบต้องแยกรายการ "New Matches" (คนที่ยังไม่เคยคุย) และ "Inbox" (คนที่คุยแล้ว) ออกจากกัน
+      - New Matches ใช้ GET /api/matches
+      - Inbox ใช้ GET /api/conversations
+
+R11: ระบบต้องรับ-ส่งข้อความแบบ Real-time ผ่าน SignalR
+
+R12: ต้องมีการเก็บประวัติการสนทนา (Message History) และสถานะการอ่าน (Read Status/Unread Count)
+
+4. ความต้องการด้านเทคนิค (Non-Functional Requirements)
+
+N1: Security - รหัสผ่านต้องถูกเข้ารหัสด้วย BCrypt หรือ Identity Framework
+
+N2: Performance - การดึงข้อมูลโปรไฟล์สำหรับการปัดต้องมีความหน่วงน้อยกว่า 500ms
+
+N3: Usability - ส่วนติดต่อผู้ใช้ต้องเป็น Responsive Design รองรับทั้ง Desktop และ Tablet/Mobile Web
+
+N4: Scalability - โครงสร้าง API ต้องเป็น Stateless เพื่อรองรับการทำ Load Balance
+
+5. โครงสร้างฐานข้อมูลเบื้องต้น (Data Schema)
+
+Users: Id, Username, Email, PasswordHash, Bio, BirthDate, Gender, PrefGender, Location, Latitude, Longitude, LocationLastUpdated
+
+UserPhotos: Id, UserId, Url, IsMain, PublicId
+
+Swipes: Id, LikerId, LikeeId, IsLike, CreatedAt
+
+Matches: Id, User1Id, User2Id, CreatedAt, IsBlocked
+
+Messages: Id, MatchId, SenderId, Content, SentAt, IsRead

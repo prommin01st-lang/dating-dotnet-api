@@ -83,6 +83,22 @@ namespace ChatBackend.Services
                 throw new KeyNotFoundException("The other user could not be found.");
             }
 
+            // Check if users have matched
+            var match = await _context.Matches
+                .FirstOrDefaultAsync(m => 
+                    (m.User1Id == currentUserId && m.User2Id == otherUserId) ||
+                    (m.User1Id == otherUserId && m.User2Id == currentUserId));
+
+            if (match == null)
+            {
+                throw new UnauthorizedAccessException("You must match with this user before starting a conversation.");
+            }
+
+            if (match.IsBlocked)
+            {
+                throw new UnauthorizedAccessException("This user is blocked.");
+            }
+
             var existingConversation = await _context.Conversations
                 .Include(c => c.Participants)
                     .ThenInclude(p => p.ApplicationUser)

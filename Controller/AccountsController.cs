@@ -51,6 +51,9 @@ namespace ChatBackend.Controllers
                 Email = registerDto.Email,
                 FirstName = registerDto.FirstName,
                 LastName = registerDto.LastName,
+                PhoneNumber = registerDto.PhoneNumber,
+                DateOfBirth = registerDto.DateOfBirth, // New
+                Gender = registerDto.Gender,           // New
                 CreatedAt = DateTime.UtcNow,
                 IsActive = true
             };
@@ -76,11 +79,13 @@ namespace ChatBackend.Controllers
         [AllowAnonymous]
         public async Task<IActionResult> Login([FromBody] LoginDto loginDto)
         {
-            // ค้นหา User
-            var user = await _userManager.FindByEmailAsync(loginDto.Email);
+            // ค้นหา User (ต้อง Include Photos มาด้วย)
+            var user = await _userManager.Users
+                .Include(u => u.Photos)
+                .FirstOrDefaultAsync(u => u.Email == loginDto.Email);
+
             if (user == null || !user.IsActive)
             {
-                // ไม่ควรบอกว่า "Password ผิด" หรือ "User ไม่มี" เพื่อความปลอดภัย
                 return Unauthorized(new { message = "Invalid email or password." });
             }
 
@@ -103,25 +108,18 @@ namespace ChatBackend.Controllers
             string accessToken = tokens.AccessToken;
             string refreshToken = tokens.RefreshToken;
 
-            // 1. อ่านข้อมูล User (Principal) จาก Access Token "ที่หมดอายุ"
             var principal = _tokenService.GetPrincipalFromExpiredToken(accessToken);
-
-            // --- (*** FIX ***) ---
-            // Bug อยู่ตรงนี้: เราต้องตรวจสอบ 'sub' (User ID)
-            // ไม่ใช่ 'principal.Identity.Name' (ซึ่งเราไม่ได้ตั้งค่าไว้ใน Token)
             var userId = principal?.FindFirstValue(ClaimTypes.NameIdentifier);
             if (string.IsNullOrEmpty(userId))
             {
-                // ถ้า Token ไม่มี 'sub' (User ID) ก็ถือว่า Token ผิด
                 return BadRequest(new { message = "Invalid token." });
             }
-            // --- (จบการแก้ไข) ---
 
-            // 2. ดึง User จาก ID
-            var user = await _userManager.FindByIdAsync(userId);
+            // ดึง User พร้อม Photos
+            var user = await _userManager.Users
+                .Include(u => u.Photos)
+                .FirstOrDefaultAsync(u => u.Id == userId);
 
-            // 3. ตรวจสอบว่า User, Refresh Token ที่ส่งมา, และ Token ใน DB ตรงกันหรือไม่
-            // และ Token ใน DB ยังไม่หมดอายุ
             if (user == null ||
                 user.RefreshToken != refreshToken ||
                 user.RefreshTokenExpiryTime <= DateTime.UtcNow)
@@ -129,26 +127,20 @@ namespace ChatBackend.Controllers
                 return BadRequest(new { message = "Invalid refresh token or token expired." });
             }
 
-            // 4. (สำเร็จ) สร้าง Token ชุดใหม่ (เหมือนตอน Login)
             var authResponse = await GenerateAuthResponse(user);
             return Ok(new { authResponse });
         }
-        // --- 4. Endpoint: [POST] api/accounts/revoke ---
-        // (*** นี่คือส่วนที่เพิ่มเข้ามา ***)
+
+        // ... RevokeToken (unchanged) ...
         [HttpPost("revoke")]
-        [Authorize] // ต้อง Login อยู่ (มี Access Token ที่ยังไม่หมดอายุ) ถึงจะ Revoke ได้
+        [Authorize] 
         public async Task<IActionResult> RevokeToken()
         {
-            // ดึง User ID จาก Token ปัจจุบัน
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
             var user = await _userManager.FindByIdAsync(userId!);
 
-            if (user == null)
-            {
-                return BadRequest(new { message = "Invalid user." });
-            }
+            if (user == null) return BadRequest(new { message = "Invalid user." });
 
-            // 5. "ยกเลิก" Token โดยการลบออกจาก DB
             user.RefreshToken = null;
             user.RefreshTokenExpiryTime = null;
             await _userManager.UpdateAsync(user);
@@ -156,37 +148,56 @@ namespace ChatBackend.Controllers
             return Ok(new { message = "Token revoked successfully." });
         }
 
-
         // --- 3. Endpoint: [GET] api/accounts/me ---
         [HttpGet("me")]
-        [Authorize] // *** ต้อง Login เท่านั้น (ส่ง JWT มา) ถึงจะเรียกได้ ***
+        [Authorize] 
         public async Task<IActionResult> GetCurrentUser()
         {
-            // ดึง User ID จาก Token (ClaimTypes.NameIdentifier คือ 'sub' ใน JWT)
             var userId = User.FindFirstValue(ClaimTypes.NameIdentifier);
-            if (userId == null)
-            {
-                return Unauthorized(); // ไม่น่าเกิดขึ้นได้เพราะ [Authorize]
-            }
+            if (userId == null) return Unauthorized();
+
+            // คำนวณอายุ
+            var today = DateTime.Today;
 
             var user = await _userManager.Users
-                .Select(u => new UserDto // ใช้ DTO เพื่อความปลอดภัย
+                .Include(u => u.Photos) // Include Photos
+                .Where(u => u.Id == userId)
+                .Select(u => new UserDto 
                 {
                     Id = u.Id,
                     Email = u.Email!,
+                    PhoneNumber = u.PhoneNumber,
                     FirstName = u.FirstName!,
                     LastName = u.LastName!,
                     ProfilePictureUrl = u.ProfilePictureUrl,
-                    Roles = new List<string>() // เดี๋ยวเราจะไปดึง Role มาใส่
+                    IsProfileHidden = u.IsProfileHidden,
+                    Gender = u.Gender,
+                    DateOfBirth = u.DateOfBirth,
+                    Age = u.DateOfBirth.Year > 1 ? today.Year - u.DateOfBirth.Year : 0, // Approximate Age
+                    Photos = u.Photos.OrderBy(p => p.OrderIndex).Select(p => new UserPhotoDto 
+                    {
+                        Id = p.Id,
+                        Url = p.Url,
+                        IsMain = p.IsMain,
+                        OrderIndex = p.OrderIndex
+                    }).ToList(),
+                    Roles = new List<string>() 
                 })
-                .FirstOrDefaultAsync(u => u.Id == userId);
+                .FirstOrDefaultAsync();
 
-            if (user == null)
+            if (user == null) return NotFound(new { message = "User not found." });
+
+            // Fix Age calculation if birthday hasn't passed yet (Optional precision)
+            if (user.DateOfBirth > DateTime.MinValue) 
             {
-                return NotFound(new { message = "User not found." });
+                 var age = today.Year - user.DateOfBirth.Year;
+                 if (user.DateOfBirth.Date > today.AddYears(-age)) age--;
+                 user.Age = age;
             }
 
-            // ดึง Role มาใส่ใน DTOฝ
+            // ดึง Role
+            // Note: Since we projected to DTO, we can't easily get roles in the same query with Identity 
+            // without complex joins, so Fetching roles separately is standard or using Claims.
             var appUser = await _userManager.FindByIdAsync(user.Id);
             user.Roles = await _userManager.GetRolesAsync(appUser!);
 
@@ -197,33 +208,45 @@ namespace ChatBackend.Controllers
         // --- 4. (Helper Method) สร้าง Token Response ---
         private async Task<AuthResponseDto> GenerateAuthResponse(ApplicationUser user)
         {
-            // 1. สร้าง Access Token (JWT)
             var accessToken = await _tokenService.CreateAccessToken(user);
-
-            // 2. สร้าง Refresh Token
             var refreshToken = _tokenService.CreateRefreshToken();
 
-            // 3. บันทึก Refresh Token ลง Database
             user.RefreshToken = refreshToken;
             var expireDays = _configuration.GetValue<int>("JWT:ExpireDays", 7);
             user.RefreshTokenExpiryTime = DateTime.UtcNow.AddDays(expireDays);
             await _userManager.UpdateAsync(user);
 
-            // 4. ดึง Roles
             var roles = await _userManager.GetRolesAsync(user);
 
-            // 5. สร้าง UserDto (สำหรับแสดงข้อมูลที่ปลอดภัย)
+            // Calculate Age
+            var today = DateTime.Today;
+            var age = 0;
+            if (user.DateOfBirth.Year > 1) {
+                age = today.Year - user.DateOfBirth.Year;
+                if (user.DateOfBirth.Date > today.AddYears(-age)) age--;
+            }
+
             var userDto = new UserDto
             {
                 Id = user.Id,
                 Email = user.Email!,
+                PhoneNumber = user.PhoneNumber,
                 FirstName = user.FirstName!,
                 LastName = user.LastName!,
                 ProfilePictureUrl = user.ProfilePictureUrl,
+                IsProfileHidden = user.IsProfileHidden,
+                Gender = user.Gender,
+                DateOfBirth = user.DateOfBirth,
+                Age = age,
+                Photos = user.Photos?.OrderBy(p => p.OrderIndex).Select(p => new UserPhotoDto { 
+                    Id = p.Id,
+                    Url = p.Url,
+                    IsMain = p.IsMain,
+                    OrderIndex = p.OrderIndex
+                }).ToList() ?? new List<UserPhotoDto>(),
                 Roles = roles
             };
 
-            // 6. ส่งกลับ AuthResponseDto
             return new AuthResponseDto
             {
                 AccessToken = accessToken,

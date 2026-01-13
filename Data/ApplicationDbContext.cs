@@ -19,6 +19,11 @@ namespace ChatBackend.Data
         public DbSet<ConversationParticipant> ConversationParticipants { get; set; }
         public DbSet<Notification> Notifications { get; set; }
 
+        // --- Dating App DbSets ---
+        public DbSet<Swipe> Swipes { get; set; }
+        public DbSet<Match> Matches { get; set; }
+        public DbSet<UserPhoto> UserPhotos { get; set; }
+
         public ApplicationDbContext(DbContextOptions<ApplicationDbContext> options)
             : base(options)
         {
@@ -30,7 +35,39 @@ namespace ChatBackend.Data
             // เพื่อให้ Identity ตั้งค่า Schema ของตัวเองก่อน
             base.OnModelCreating(builder);
 
-            // --- กำหนดค่าสำหรับระบบ Chat ---
+            // --- Dating App Config ---
+
+            // 1. Swipe Composite Key
+            builder.Entity<Swipe>()
+                .HasKey(s => new { s.LikerId, s.LikeeId });
+
+            builder.Entity<Swipe>()
+                .HasOne(s => s.Liker)
+                .WithMany(u => u.SwipesSent)
+                .HasForeignKey(s => s.LikerId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            builder.Entity<Swipe>()
+                .HasOne(s => s.Likee)
+                .WithMany(u => u.SwipesReceived)
+                .HasForeignKey(s => s.LikeeId)
+                .OnDelete(DeleteBehavior.Restrict);
+
+            // 2. Match
+            builder.Entity<Match>()
+                .HasOne(m => m.User1)
+                .WithMany(u => u.MatchesAsUser1)
+                .HasForeignKey(m => m.User1Id)
+                .OnDelete(DeleteBehavior.Restrict);
+            
+            builder.Entity<Match>()
+                .HasOne(m => m.User2)
+                .WithMany(u => u.MatchesAsUser2)
+                .HasForeignKey(m => m.User2Id)
+                .OnDelete(DeleteBehavior.Restrict);
+
+
+            // --- กำหนดค่าสำหรับระบบ Chat (เดิม) ---
 
             // 1. ตารางเชื่อม ConversationParticipant (Many-to-Many)
             // กำหนด Composite Primary Key (UserId, ConversationId)

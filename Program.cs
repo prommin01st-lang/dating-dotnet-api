@@ -117,9 +117,23 @@ builder.Services.AddSignalR();
 // --- 7. ลงทะเบียน Services (Dependency Injection) ---
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IConversationService, ConversationService>();
+builder.Services.AddScoped<IMatchService, MatchService>();
 builder.Services.AddScoped<IUserService, UserService>();
 builder.Services.AddScoped<INotificationService, NotificationService>();
-builder.Services.AddScoped<IFileStorageService, CloudflareR2StorageService>();
+
+// Configurable File Storage
+var storageProvider = builder.Configuration["FileStorage:Provider"];
+if (storageProvider == "Local")
+{
+    builder.Services.AddScoped<IFileStorageService, LocalFileStorageService>();
+}
+else
+{
+    builder.Services.AddScoped<IFileStorageService, CloudflareR2StorageService>();
+}
+// builder.Services.AddScoped<IFileStorageService, CloudflareR2StorageService>(); // Old
+
+builder.Services.AddScoped<ISwipeService, SwipeService>();
 
 builder.Services.AddControllers();
 
@@ -237,6 +251,8 @@ app.UseRouting();
 app.UseRateLimiter(); // New
 app.UseCors("AllowNextApp");
 app.UseResponseCompression(); // New
+
+app.UseStaticFiles(); // เปิดให้เข้าถึงไฟล์ใน wwwroot (สำหรับ Local Storage)
 
 app.UseAuthentication(); 
 app.UseAuthorization(); 

@@ -34,21 +34,22 @@ namespace ChatBackend.Services.FileStorage
 
         public async Task<string> UploadFileAsync(IFormFile file, string fileName)
         {
-            using var client = GetS3Client();
-            using var newMemoryStream = new MemoryStream();
-            await file.CopyToAsync(newMemoryStream);
+            using var stream = file.OpenReadStream();
+            return await UploadFileAsync(stream, fileName, file.ContentType);
+        }
 
+        public async Task<string> UploadFileAsync(Stream stream, string fileName, string contentType)
+        {
+            using var client = GetS3Client();
+            
             var uploadRequest = new TransferUtilityUploadRequest
             {
-                InputStream = newMemoryStream,
+                InputStream = stream,
                 Key = fileName,
                 BucketName = _bucketName,
                 CannedACL = S3CannedACL.PublicRead, // หรือ Private ขึ้นอยู่กับการตั้งค่า R2
-                
-                // (Optional) Disable Payload Signing สำหรับ R2 บางกรณี
-                // DisablePayloadSigning = true 
             };
-            uploadRequest.Headers.ContentType = file.ContentType; // ตั้ง Content-Type ให้ถูกต้อง
+            uploadRequest.Headers.ContentType = contentType; // ตั้ง Content-Type ให้ถูกต้อง
 
             var fileTransferUtility = new TransferUtility(client);
             await fileTransferUtility.UploadAsync(uploadRequest);

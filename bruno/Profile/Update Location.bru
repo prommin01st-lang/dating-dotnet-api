@@ -1,0 +1,22 @@
+meta {
+  name: Update Location
+  type: http
+  seq: 10
+}
+
+patch {
+  url: {{baseUrl}}/api/users/location
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:json {
+  {
+    "latitude": 13.713029323058942,
+    "longitude": 100.40811751060019
+  }
+}

@@ -5,6 +5,7 @@ namespace ChatBackend.Entities
         System = 0,
         Message = 1,
         Alert = 2,
-        Info = 3
+        Info = 3,
+        Match = 4
     }
 }

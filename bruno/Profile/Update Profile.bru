@@ -1,0 +1,26 @@
+meta {
+  name: Update Profile (Bulk Photos)
+  type: http
+  seq: 5
+}
+
+put {
+  url: {{baseUrl}}/api/users/profile
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  FirstName: Mary
+  LastName: Jane
+  LookingFor: female
+  MinAgePreference: 18
+  MaxAgePreference: 35
+  MaxDistancePreference: 15
+  ~Latitude: 13.7563
+  ~Longitude: 100.5018
+}

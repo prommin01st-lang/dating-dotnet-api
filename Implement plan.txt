@@ -1,0 +1,113 @@
+แผนการพัฒนาโปรเจกต์ (Implementation Plan) - แยกส่วน Backend & Frontend
+
+โปรเจกต์ถูกแบ่งออกเป็น 4 Phase โดยเน้นการพัฒนา API ให้เสร็จสมบูรณ์ก่อนเพื่อรองรับ Frontend ทั้ง Web และ Mobile ในอนาคต
+
+Phase 1: Foundation & Identity (สัปดาห์ที่ 1-2)
+
+เป้าหมาย: วางโครงสร้างระบบฐานข้อมูลและระบบยืนยันตัวตน
+
+📂 Backend (.NET 8/9)
+
+[ ] Project Setup: ติดตั้งโครงสร้าง Clean Architecture หรือ Folder Structure พื้นฐาน
+
+[ ] Database & EF Core: ออกแบบ User Entity และทำ Migration ไปยัง PostgreSQL
+
+[ ] Identity & JWT: พัฒนา Authentication Service (Register, Login, Token Generation)
+
+[ ] Profile API: สร้าง Endpoint สำหรับดึงและแก้ไขข้อมูลส่วนตัว (GET/PUT /api/profile)
+
+🎨 Frontend (Next.js)
+
+[ ] Project Setup: ติดตั้ง Next.js, Tailwind CSS และ Lucide React สำหรับ Icons
+
+[ ] State Management: ตั้งค่า Zustand หรือ Redux สำหรับเก็บ User Token และ Profile
+
+[ ] Auth Pages: พัฒนาหน้าจอ Login และ Register พร้อมระบบ Validation
+
+[ ] Layout System: ออกแบบ Navbar และ Sidebar ที่รองรับ Responsive
+
+Phase 2: Core Loop - Swiping & Matching (สัปดาห์ที่ 3-4)
+
+เป้าหมาย: ระบบการปัดเลือกคู่และ Logic เบื้องหลัง
+
+📂 Backend (.NET 8/9)
+
+[ ] Discovery Service: พัฒนา Logic การดึงรายชื่อผู้ใช้ที่ "ยังไม่เคยปัด" และตรงเงื่อนไขเพศ/อายุ
+
+[ ] Swipe API: สร้าง Endpoint POST /api/swipes เพื่อรับค่า Like หรือ Pass
+
+[x] Match Engine: พัฒนา Logic ตรวจสอบการ Match ทันทีเมื่อมีการ Like กลับ (Reverse Match check)
+
+[x] Match API & Management: 
+    - GET /api/matches: ดึงรายชื่อคนที่ Match แล้วทั้งหมด (สำหรับ New Matches Tab)
+    - DELETE /api/matches/{id}: Endpoint สำหรับ Unmatch
+    - POST /api/matches/{id}/block: Endpoint สำหรับ Block ผู้ใช้
+
+[x] Location Update API: Endpoint สำหรับอัปเดตตำแหน่งของผู้ใช้แบบ Silent (PATCH /api/users/location)
+
+[ ] Distance Calculation: พัฒนา Logic คำนวณระยะทางระหว่างผู้ใช้ด้วย Haversine Formula
+
+🎨 Frontend (Next.js)
+
+[ ] Swipe Card Component: พัฒนา UI การ์ดโปรไฟล์ที่รองรับการคลิกหรือ Swipe Animation (Framer Motion)
+
+[ ] Discovery Page: เชื่อมต่อกับ Discovery API เพื่อแสดงการ์ดผู้ใช้แบบ Stack
+    - Implement Infinite Scroll / Prefetching Logic (Load more when <= 3 cards left)
+
+[ ] Match Notification UI: พัฒนา Modal แสดงความยินดีเมื่อเกิด "It's a Match!"
+    - Integrate SignalR Client (.on("ReceiveNotification")) to trigger modal automatically
+
+Phase 3: Communication & Media (สัปดาห์ที่ 5-6)
+
+เป้าหมาย: ระบบแชทสดและการอัปโหลดรูปภาพ
+
+📂 Backend (.NET 8/9)
+
+[ ] SignalR Hub: พัฒนา Chat Hub สำหรับรับ-ส่งข้อความแบบ Real-time
+
+[ ] Messaging & Inbox API: 
+    - GET /api/conversations: ดึงรายการห้องแชทที่มีการคุยแล้ว (Inbox) พร้อม Unread Count
+    - GET /api/conversations/{id}/messages: ดึงประวัติการคุย (Message History)
+    - POST /api/conversations/onetoone/{userId}: เริ่มต้นห้องแชทใหม่ (ตรวจสอบ Match & Block)
+
+[ ] Cloud Storage Service: เชื่อมต่อกับ Cloudinary หรือ Azure Blob Storage เพื่อจัดการรูปโปรไฟล์
+
+[ ] Image API: Endpoint สำหรับอัปโหลดและจัดลำดับรูปภาพ
+
+🎨 Frontend (Next.js)
+
+[ ] Image Upload UI: พัฒนาหน้าจออัปโหลดรูปภาพพร้อมระบบ Preview และ Drag & Drop
+
+[ ] Chat Interface: หน้าจอแชทที่แสดงประวัติข้อความและสถานะ Real-time (ส่งแล้ว/อ่านแล้ว)
+
+[ ] Match List: หน้าจอแสดงรายการคนที่เรา Match เพื่อเลือกเริ่มบทสนทนา
+
+Phase 4: Refinement & Deployment (สัปดาห์ที่ 7-8)
+
+เป้าหมาย: เก็บรายละเอียด ประสิทธิภาพ และนำระบบขึ้นออนไลน์
+
+📂 Backend (.NET 8/9)
+
+[ ] Redis Caching: นำ Redis มาใช้เก็บข้อมูลที่เรียกบ่อย เช่น สถิติการปัด หรือ User Session
+
+[ ] Global Exception Filter: จัดการ Error ต่างๆ ให้แสดงผลเป็น Format เดียวกัน
+
+[ ] API Documentation: ตรวจสอบความเรียบร้อยของ Swagger/OpenAPI
+
+[ ] Logging: ติดตั้ง Serilog เพื่อเก็บ Log การทำงานบน Server
+
+🎨 Frontend (Next.js)
+
+[ ] PWA Support: ตั้งค่าให้ Web App สามารถ "Install" ลงบนมือถือได้ (Progressive Web App)
+
+[ ] Performance Tuning: ทำ Image Optimization และลดขนาด Bundle ของ JavaScript
+
+[ ] SEO & Metadata: ตั้งค่า Meta tags สำหรับการแชร์ลิงก์ที่สวยงาม
+
+🚀 Integration & Testing (สัปดาห์สุดท้าย)
+
+End-to-End Testing: ทดสอบ Flow ตั้งแต่สมัครสมาชิกจนถึงแชทได้จริง
+
+Postman Collection: สรุปรายการ API ทั้งหมดเพื่อใช้ทดสอบในอนาคต
+
+Deployment: นำ Backend ขึ้น Docker Container และ Deploy บน Cloud (เช่น Render/Azure)

@@ -96,6 +96,10 @@ namespace ChatBackend.Controllers
                 var conversationDto = await _conversationService.GetOrCreateOneToOneConversationAsync(currentUserId, otherUserId);
                 return Ok(conversationDto);
             }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Forbid(); // 403 - Must match first
+            }
             catch (KeyNotFoundException ex)
             {
                 return NotFound(ex.Message); // ถ้า otherUserId ไม่มีอยู่จริง

@@ -1,0 +1,19 @@
+meta {
+  name: Upload Photo
+  type: http
+  seq: 7
+}
+
+post {
+  url: {{baseUrl}}/api/users/photos
+  body: multipartForm
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+body:multipart-form {
+  file: @file(F:\Image for Sell\a080825\In\20250808_1357_Powerful Boxing Focus_simple_compose_01k247grm9etz8f4yhsrzw9hwz.png)
+}

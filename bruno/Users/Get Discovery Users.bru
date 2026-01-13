@@ -1,0 +1,21 @@
+meta {
+  name: Get Discovery Users
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{baseUrl}}/api/users/discovery?minAge=0&maxAge=0
+  body: none
+  auth: bearer
+}
+
+params:query {
+  ~minAge: 20
+  ~maxAge: 30
+  ~genderPreference: Female
+}
+
+auth:bearer {
+  token: {{token}}
+}

@@ -1,11 +1,11 @@
 meta {
-  name: Upload Profile Picture
+  name: Move Photo
   type: http
-  seq: 5
+  seq: 9
 }
 
-post {
-  url: {{baseUrl}}/api/users/profile-picture
+put {
+  url: {{baseUrl}}/api/users/photos/1/move
   body: multipartForm
   auth: bearer
 }
@@ -15,5 +15,5 @@ auth:bearer {
 }
 
 body:multipart-form {
-  file: @file()
+  newIndex: 0
 }
